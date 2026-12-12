@@ -1,0 +1,7 @@
+{
+  "id": "amione.SaS2Explorer",
+  "name": "SaS2Explorer",
+  "version": "1.0.0",
+  "description": "Runtime inspector and debug console for Salt and Sacrifice, a port of UnityExplorer",
+  "author": "amione"
+}
