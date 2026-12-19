@@ -1,4 +1,5 @@
 ﻿using System;
+using ProjectMage.config;
 using System.Collections.Generic;
 using System.Text;
 using Color = Common.Color;
@@ -17,6 +18,10 @@ public class LogPanel : PanelBase
         public string Message;
         public LogType Type;
         public float Time;
+
+        // Measuring wraps the whole message, so the result is kept until the font or language changes.
+        public int LineCount;
+        public int LineCountKey = -1;
     }
 
     private static readonly List<LogItem> Logs = [];
@@ -130,7 +135,19 @@ public class LogPanel : PanelBase
     }
 
     /// <summary>Number of wrapped lines a message occupies at the log font size.</summary>
-    private static int GetLineCount(string message)
+    private static int GetLineCount(LogItem item)
+    {
+        var key = ConfigMgr.language * 2 + (ConfigMgr.accessiblefont ? 1 : 0);
+        if (item.LineCountKey != key)
+        {
+            item.LineCount = MeasureLineCount(item.Message);
+            item.LineCountKey = key;
+        }
+
+        return item.LineCount;
+    }
+
+    private static int MeasureLineCount(string message)
     {
         if (string.IsNullOrEmpty(message)) return 1;
 
@@ -163,7 +180,7 @@ public class LogPanel : PanelBase
         var contentBottom = ContentRoot.Rect.Height - Margin;
         _contentHeight = 0f;
         foreach (var item in FilteredLogs)
-            _contentHeight += GetLineCount(item.Message) * LineHeight;
+            _contentHeight += GetLineCount(item) * LineHeight;
 
         var visible = contentBottom - contentTop;
         if (_autoScroll)
@@ -194,7 +211,7 @@ public class LogPanel : PanelBase
         float acc = 0f;
         for (int i = 0; i < FilteredLogs.Count; i++)
         {
-            float h = GetLineCount(FilteredLogs[i].Message) * LineHeight;
+            float h = GetLineCount(FilteredLogs[i]) * LineHeight;
             if (acc + h > _scrollOffset)
             {
                 first = i;
@@ -222,7 +239,7 @@ public class LogPanel : PanelBase
             var loc = new Vector2((contentRect.X + 20) * scale, y + 14 * scale);
             Menumancer.hud.Text.DrawText(sb, loc, color, LogFontSize, 0, (contentRect.Width - 40) * scale, true, true);
 
-            y += GetLineCount(item.Message) * LineHeight * scale;
+            y += GetLineCount(item) * LineHeight * scale;
         }
     }
 }

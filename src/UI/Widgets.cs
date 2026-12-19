@@ -75,9 +75,9 @@ public class Text : UIBehaviour
                 }
                 string tag = input.Substring(i + 1, end - i - 1).Trim();
                 string lower = tag.ToLowerInvariant();
-                if (lower == "i" || lower == "/i" || lower == "b" || lower == "/b")
+                if (lower is "i" or "/i" or "b" or "/b" or "/size" || lower.StartsWith("size="))
                 {
-                    // italic/bold unsupported; drop the tag
+                    // Italic, bold and size are unsupported, so these tags are dropped.
                 }
                 else if (lower == "/color")
                 {
@@ -111,7 +111,14 @@ public class Text : UIBehaviour
                             break;
                     }
                 }
-                // else: unknown tag, drop it
+                else
+                {
+                    // Not a tag, for example the arguments of a generic type name. Keep it as text.
+                    sb.Append(c);
+                    i++;
+                    continue;
+                }
+
                 i = end + 1;
             }
             else

@@ -6,6 +6,8 @@ using ProjectMage.config;
 using ProjectMage.director;
 using ProjectMage.gamestate;
 using ProjectMage.player;
+using ProjectMage.player.menu;
+using ProjectMage.player.menu.levels;
 using SaS2Explorer.UI;
 
 namespace SaS2Explorer;
@@ -47,15 +49,89 @@ public static class ExplorerPatches
         return false;
     }
 
+    // Typed keys and mouse clicks reach the game by other routes than InputProfile, and the explorer reads the same ones.
+    // They are hidden from the game while it updates and handed back for the explorer's own update afterwards.
+    private static bool _hidKey;
+
+    private static bool _leftClick, _rightClick, _middleClick, _x1Click, _x2Click, _scrollUp, _scrollDown;
+
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(GameState), "Update", typeof(float), typeof(float), typeof(bool))]
+    public static void GameStateUpdatePrefix()
+    {
+        _hidKey = false;
+        var keyboard = PlayerKeyboard.Instance;
+        if (!UIManager.ExplorerActive || keyboard is not { hasKey: true }) return;
+
+        _hidKey = true;
+        keyboard.hasKey = false;
+    }
+
+    [HarmonyPostfix]
+    [HarmonyPatch(typeof(MouseMgr), "Update", typeof(float), typeof(Player))]
+    public static void MouseMgrUpdatePostfix()
+    {
+        if (!UIManager.ExplorerActive) return;
+
+        _leftClick |= MouseMgr.isLeftClick;
+        _rightClick |= MouseMgr.isRightClick;
+        _middleClick |= MouseMgr.isMiddleClick;
+        _x1Click |= MouseMgr.isX1Click;
+        _x2Click |= MouseMgr.isX2Click;
+        _scrollUp |= MouseMgr.isScrollUp;
+        _scrollDown |= MouseMgr.isScrollDown;
+        SetMouse(false, false, false, false, false, false, false);
+    }
+
     // Update hook: drive the explorer UI every frame.
     [HarmonyPostfix]
     [HarmonyPatch(typeof(GameState), "Update", typeof(float), typeof(float), typeof(bool))]
     // ReSharper disable once InconsistentNaming
     public static void GameStateUpdatePostfix()
     {
+        if (_hidKey)
+            PlayerKeyboard.Instance.hasKey = true;
+
+        var hidden = UIManager.ExplorerActive;
+        if (hidden)
+            SetMouse(_leftClick, _rightClick, _middleClick, _x1Click, _x2Click, _scrollUp, _scrollDown);
+        _leftClick = _rightClick = _middleClick = _x1Click = _x2Click = _scrollUp = _scrollDown = false;
+
         if (UIManager.ExplorerActive || ExplorerCore.Initialized)
             UIManager.Update();
+
+        // The game's draw pass also handles clicks, so they are cleared again.
+        if (hidden)
+            SetMouse(false, false, false, false, false, false, false);
     }
+
+    private static void SetMouse(bool left, bool right, bool middle, bool x1, bool x2, bool up, bool down)
+    {
+        MouseMgr.isLeftClick = left;
+        MouseMgr.isRightClick = right;
+        MouseMgr.isMiddleClick = middle;
+        MouseMgr.isX1Click = x1;
+        MouseMgr.isX2Click = x2;
+        MouseMgr.isScrollUp = up;
+        MouseMgr.isScrollDown = down;
+    }
+
+    // Menus select whatever the pointer is over, including a menu hidden behind the explorer.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(MouseMgr), "IsMouseInRect")]
+    // ReSharper disable once InconsistentNaming
+    public static bool IsMouseInRectPrefix(ref bool __result)
+    {
+        if (!UIManager.ExplorerActive) return true;
+
+        __result = false;
+        return false;
+    }
+
+    // The title screen reads the gamepads directly.
+    [HarmonyPrefix]
+    [HarmonyPatch(typeof(LevelPressStart), "Update")]
+    public static bool PressStartUpdatePrefix() => !UIManager.ExplorerActive;
 
     // Draw hook: render the explorer overlay on top of everything.
     [HarmonyPostfix]

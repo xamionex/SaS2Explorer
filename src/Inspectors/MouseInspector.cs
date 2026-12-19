@@ -166,12 +166,36 @@ namespace SaS2Explorer.Inspectors
             if (GameSessionMgr.gameSession == null)
                 return null;
 
-            float bestDist = 90000f;
-            object best = null;
-
             // The game renders in a virtual 1080p space; mouse is in window pixels.
             // ScrollManager.GetScreenLoc returns virtual coords, so scale to window.
             float scale = FrameworkImpl.GraphicsDevice.Viewport.Height / ScrollManager.screenSize.Y;
+
+            if (!SplitView.TryGet(out var halfScroll))
+                return HitTestWorld(mouseScreenPos, scale);
+
+            // SaS2SplitScreen renders each player full size and shows the middle of that render in their half.
+            var halfWidth = ScrollManager.screenSize.X / 2f;
+            var half = mouseScreenPos.X >= halfWidth * scale ? 1 : 0;
+            mouseScreenPos.X += (halfWidth / 2f - half * halfWidth) * scale;
+
+            var saved = ScrollManager.scroll;
+            ScrollManager.scroll = halfScroll(half);
+            ScrollManager.UpdateCannedValues();
+            try
+            {
+                return HitTestWorld(mouseScreenPos, scale);
+            }
+            finally
+            {
+                ScrollManager.scroll = saved;
+                ScrollManager.UpdateCannedValues();
+            }
+        }
+
+        private object HitTestWorld(Vector2 mouseScreenPos, float scale)
+        {
+            float bestDist = 90000f;
+            object best = null;
 
             // Characters
             var chars = CharMgr.character;

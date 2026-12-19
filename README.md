@@ -30,6 +30,8 @@ game's MonoGame-based engine and its Common/CommonMonoGame abstraction layer.
   or particle under the cursor.
 - **Options** - rebind the toggle hotkey and tweak explorer behavior.
 
+While the explorer is open, typing and clicking stay in it. In split screen (SaS2SplitScreen), mouse inspect uses the camera of the half under the pointer.
+
 ## Requirements
 
 - Salt and Sacrifice (ProjectMage, MonoGame build)
