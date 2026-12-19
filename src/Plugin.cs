@@ -15,6 +15,8 @@ public class SaS2ExplorerPlugin : BasePlugin
     internal static SaS2ExplorerPlugin Instance;
 
     private Harmony _harmony;
+    private FileSystemWatcher _configWatcher;
+    private System.Timers.Timer _debounceTimer;
 
     public override void Load()
     {
@@ -33,11 +35,48 @@ public class SaS2ExplorerPlugin : BasePlugin
         }
 
         _harmony.PatchAll();
+        StartConfigWatcher();
         Log.LogInfo($"{PluginInfo.PluginName} v{PluginInfo.PluginVersion} loaded.");
+    }
+
+    // Reloading raises SettingChanged on each changed entry, which updates the explorer's copy of the value.
+    private void StartConfigWatcher()
+    {
+        var directory = Path.GetDirectoryName(Config.ConfigFilePath);
+        var file = Path.GetFileName(Config.ConfigFilePath);
+        if (string.IsNullOrEmpty(directory) || string.IsNullOrEmpty(file))
+            return;
+
+        _debounceTimer = new System.Timers.Timer(1000) { AutoReset = false };
+        _debounceTimer.Elapsed += (_, _) =>
+        {
+            try
+            {
+                Config.Reload();
+                Log.LogInfo("Configuration reloaded.");
+            }
+            catch (Exception ex)
+            {
+                Log.LogError("Configuration reload failed: " + ex);
+            }
+        };
+
+        _configWatcher = new FileSystemWatcher(directory, file)
+        {
+            NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size,
+            EnableRaisingEvents = true
+        };
+        _configWatcher.Changed += (_, _) =>
+        {
+            _debounceTimer.Stop();
+            _debounceTimer.Start();
+        };
     }
 
     public override bool Unload()
     {
+        _configWatcher?.Dispose();
+        _debounceTimer?.Dispose();
         ExplorerCore.OnUnload();
         _harmony?.UnpatchSelf();
         Instance = null;

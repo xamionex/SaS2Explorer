@@ -41,36 +41,6 @@ public class OptionsPanel : PanelBase
         hotkeyToggleText.gameObject.Rect = new UIRect(62, y, 300, 30);
         hotkeyToggleText.text = "Hotkey Enabled";
         hotkeyToggle.OnValueChanged += v => ConfigManager.SetConfigValue(ConfigManager.Toggle_Explorer_Hotkey, v);
-        y += rowH + 6;
-
-        // Show notification toggle
-        var notifToggleObj = UIFactory.CreateToggle(ContentRoot, "NotifToggle", out var notifToggle, out var notifToggleText,
-            "Show Notification");
-        notifToggleObj.Rect = new UIRect(30, y + 4, 24, 24);
-        notifToggle.isOn = ConfigManager.Show_Explorer_Notification.Value;
-        notifToggleText.gameObject.Rect = new UIRect(62, y, 300, 30);
-        notifToggleText.text = "Show Notification";
-        notifToggle.OnValueChanged += v => ConfigManager.SetConfigValue(ConfigManager.Show_Explorer_Notification, v);
-        y += rowH + 6;
-
-        // Log Unity debug toggle
-        var logToggleObj = UIFactory.CreateToggle(ContentRoot, "LogToggle", out var logToggle, out var logToggleText,
-            "Log Debug");
-        logToggleObj.Rect = new UIRect(30, y + 4, 24, 24);
-        logToggle.isOn = ConfigManager.Log_Unity_Debug.Value;
-        logToggleText.gameObject.Rect = new UIRect(62, y, 300, 30);
-        logToggleText.text = "Log Debug";
-        logToggle.OnValueChanged += v => ConfigManager.SetConfigValue(ConfigManager.Log_Unity_Debug, v);
-        y += rowH + 6;
-
-        // Auto close inspector toggle
-        var autoCloseToggleObj = UIFactory.CreateToggle(ContentRoot, "AutoCloseToggle", out var autoCloseToggle, out var autoCloseToggleText,
-            "Auto Close Inspector");
-        autoCloseToggleObj.Rect = new UIRect(30, y + 4, 24, 24);
-        autoCloseToggle.isOn = ConfigManager.Auto_Close_Inspector.Value;
-        autoCloseToggleText.gameObject.Rect = new UIRect(62, y, 300, 30);
-        autoCloseToggleText.text = "Auto Close Inspector";
-        autoCloseToggle.OnValueChanged += v => ConfigManager.SetConfigValue(ConfigManager.Auto_Close_Inspector, v);
         y += rowH + 12;
 
         // Save button
